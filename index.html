@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="hi" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Royal Go Club</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold: #f0c040;
+      --gold-light: #ffd966;
+      --gold-dark: #b8860b;
+      --crimson: #c0392b;
+      --crimson-dark: #922b21;
+      --green: #27ae60;
+      --bg-deep: #0a0a0f;
+      --bg-card: #12121c;
+      --bg-panel: #1a1a2e;
+      --text-primary: #f5f0e8;
+      --text-muted: #888;
+      --border-gold: rgba(240,192,64,0.3);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Rajdhani', sans-serif;
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── SPLASH ── */
+    #splash {
+      position: fixed; inset: 0; z-index: 9999;
+      background: var(--bg-deep);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      transition: opacity 0.4s ease;
+    }
+    #splash.hide { opacity: 0; pointer-events: none; }
+
+    .splash-ring {
+      width: 120px; height: 120px; border-radius: 50%;
+      border: 2px solid transparent;
+      border-top-color: var(--gold); border-right-color: var(--gold);
+      animation: spin 1s linear infinite; position: absolute;
+    }
+    .splash-ring-inner {
+      width: 90px; height: 90px; border-radius: 50%;
+      border: 2px solid transparent;
+      border-bottom-color: var(--crimson); border-left-color: var(--crimson);
+      animation: spin 0.7s linear infinite reverse; position: absolute;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .splash-icon {
+      width: 120px; height: 120px; position: relative;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 30px;
+    }
+    .splash-crown { font-size: 48px; animation: pulse 1s ease infinite alternate; }
+    @keyframes pulse { from { transform: scale(0.9); } to { transform: scale(1.1); } }
+
+    .splash-title {
+      font-family: 'Cinzel', serif; font-size: 28px; font-weight: 900; letter-spacing: 4px;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold), var(--gold-dark));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-align: center;
+    }
+    .splash-sub {
+      font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 6px;
+      color: var(--text-muted); margin-top: 8px; text-align: center;
+    }
+
+    /* ── MAIN WRAPPER ── */
+    #app {
+      max-width: 420px; margin: 0 auto; min-height: 100vh; position: relative;
+      background:
+        radial-gradient(ellipse at 10% 20%, rgba(192,57,43,0.12) 0%, transparent 50%),
+        radial-gradient(ellipse at 90% 80%, rgba(240,192,64,0.08) 0%, transparent 50%),
+        var(--bg-deep);
+    }
+
+    /* ── HEADER ── */
+    header {
+      padding: 18px 20px 14px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border-gold);
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(10,10,15,0.95); backdrop-filter: blur(12px);
+    }
+    .logo {
+      font-family: 'Cinzel', serif; font-size: 20px; font-weight: 900;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 2px;
+    }
+    .logo span { color: var(--crimson); -webkit-text-fill-color: var(--crimson); }
+    .header-btns { display: flex; gap: 8px; }
+    .btn-login, .btn-register {
+      padding: 6px 14px; border-radius: 4px;
+      font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 1px;
+      font-weight: 700; cursor: pointer; border: none; transition: all 0.2s;
+    }
+    .btn-login { background: transparent; color: var(--gold); border: 1px solid var(--border-gold); }
+    .btn-login:hover { background: rgba(240,192,64,0.1); }
+    .btn-register {
+      background: linear-gradient(135deg, var(--crimson), var(--crimson-dark));
+      color: #fff; box-shadow: 0 4px 12px rgba(192,57,43,0.4);
+    }
+    .btn-register:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(192,57,43,0.5); }
+
+    /* Logged in state */
+    .user-header { display: none; align-items: center; gap: 10px; }
+    .user-balance {
+      font-family: 'Orbitron', sans-serif; font-size: 11px;
+      color: var(--gold); font-weight: 700;
+    }
+    .user-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; cursor: pointer; border: 2px solid var(--border-gold);
+    }
+
+    /* ── HERO BANNER ── */
+    .hero {
+      margin: 16px 16px 0; border-radius: 16px; overflow: hidden;
+      position: relative; height: 180px;
+      background: linear-gradient(135deg, #1a0a00, #2d1200, #1a0000);
+      border: 1px solid var(--border-gold);
+    }
+    .hero-bg-pattern {
+      position: absolute; inset: 0;
+      background-image:
+        repeating-linear-gradient(45deg, transparent, transparent 20px, rgba(240,192,64,0.03) 20px, rgba(240,192,64,0.03) 21px),
+        repeating-linear-gradient(-45deg, transparent, transparent 20px, rgba(240,192,64,0.03) 20px, rgba(240,192,64,0.03) 21px);
+    }
+    .hero-content { position: relative; z-index: 2; padding: 24px 22px; }
+    .hero-badge {
+      display: inline-block; background: var(--crimson); color: #fff;
+      font-family: 'Orbitron', sans-serif; font-size: 9px; letter-spacing: 2px;
+      padding: 3px 10px; border-radius: 2px; margin-bottom: 10px;
+      animation: badgePulse 2s ease infinite;
+    }
+    @keyframes badgePulse {
+      0%,100% { box-shadow: 0 0 8px rgba(192,57,43,0.6); }
+      50% { box-shadow: 0 0 18px rgba(192,57,43,0.9); }
+    }
+    .hero-title {
+      font-family: 'Cinzel', serif; font-size: 24px; font-weight: 900; line-height: 1.1;
+      background: linear-gradient(135deg, #fff, var(--gold-light), var(--gold));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-sub { font-size: 14px; color: rgba(255,255,255,0.6); margin-top: 8px; font-weight: 500; }
+    .hero-dice {
+      position: absolute; right: 16px; bottom: 16px; font-size: 64px; opacity: 0.15;
+      animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%,100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(10deg); }
+    }
+
+    /* ── MARQUEE ── */
+    .marquee-wrap {
+      margin: 14px 16px; background: var(--bg-card);
+      border: 1px solid var(--border-gold); border-radius: 8px;
+      padding: 10px 14px; overflow: hidden;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .marquee-label { font-family: 'Orbitron', sans-serif; font-size: 9px; letter-spacing: 2px; color: var(--gold); white-space: nowrap; flex-shrink: 0; }
+    .marquee-divider { color: var(--border-gold); flex-shrink: 0; }
+    .marquee-track { overflow: hidden; flex: 1; }
+    .marquee-content {
+      display: flex; gap: 30px;
+      animation: marqueeAnim 18s linear infinite; white-space: nowrap;
+      font-size: 13px; color: var(--text-muted);
+    }
+    @keyframes marqueeAnim { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+    .marquee-win { color: var(--gold-light); font-weight: 600; }
+
+    /* ── SECTION TITLES ── */
+    .section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 16px 10px;
+    }
+    .section-title {
+      font-family: 'Cinzel', serif; font-size: 14px; font-weight: 700;
+      color: var(--text-primary); letter-spacing: 1px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .section-title::before {
+      content: ''; display: inline-block; width: 3px; height: 16px;
+      background: var(--gold); border-radius: 2px;
+    }
+
+    /* ── PROMO BANNER ── */
+    .promo {
+      margin: 4px 16px 16px; border-radius: 14px;
+      background: linear-gradient(135deg, var(--crimson-dark), #8B0000, var(--crimson-dark));
+      border: 1px solid rgba(255,100,100,0.3);
+      padding: 18px 20px; display: flex; align-items: center; justify-content: space-between;
+      position: relative; overflow: hidden;
+    }
+    .promo::after { content: '🎲'; position: absolute; right: -10px; top: -10px; font-size: 80px; opacity: 0.1; transform: rotate(20deg); }
+    .promo-text { z-index: 1; }
+    .promo-title { font-family: 'Cinzel', serif; font-size: 16px; font-weight: 900; color: #fff; }
+    .promo-sub { font-size: 12px; color: rgba(255,255,255,0.7); margin-top: 4px; }
+    .promo-amount { font-family: 'Orbitron', sans-serif; font-size: 22px; font-weight: 900; color: var(--gold-light); z-index: 1; }
+
+    /* ── GAME CARDS ── */
+    .game-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 10px; padding: 0 16px 16px;
+    }
+    .game-card {
+      background: var(--bg-card); border-radius: 12px; overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.06); cursor: pointer; transition: all 0.25s; position: relative;
+    }
+    .game-card:hover { transform: translateY(-3px); border-color: var(--border-gold); box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+    .game-thumb {
+      width: 100%; aspect-ratio: 1;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 36px; position: relative;
+    }
+    .game-hot {
+      position: absolute; top: 6px; right: 6px; background: var(--crimson); color: #fff;
+      font-size: 8px; font-weight: 700; padding: 2px 5px; border-radius: 3px;
+      font-family: 'Orbitron', sans-serif; letter-spacing: 0.5px;
+    }
+    .game-info { padding: 8px; }
+    .game-name { font-size: 11px; font-weight: 700; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .game-players { font-size: 10px; color: var(--text-muted); margin-top: 2px; display: flex; align-items: center; gap: 3px; }
+    .dot-live { width: 5px; height: 5px; border-radius: 50%; background: #2ecc71; animation: livePulse 1.5s ease infinite; }
+    @keyframes livePulse { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+
+    /* Wingo theme */
+    .game-wingo { background: linear-gradient(135deg, #1a0020, #3d0050, #1a0020); }
+    /* Aviator theme */
+    .game-aviator { background: linear-gradient(135deg, #001020, #00254d, #001020); }
+    /* Colour Trading theme */
+    .game-colour { background: linear-gradient(135deg, #002010, #005030, #002010); }
+
+    /* ── FEATURED GAME CARDS (2-column big) ── */
+    .game-big-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px 16px; }
+    .game-big-card {
+      border-radius: 14px; overflow: hidden;
+      border: 1px solid var(--border-gold); cursor: pointer; transition: all 0.25s;
+      background: var(--bg-card); position: relative;
+    }
+    .game-big-card:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(240,192,64,0.15); }
+    .big-thumb { height: 120px; display: flex; align-items: center; justify-content: center; font-size: 52px; position: relative; flex-direction: column; gap: 4px; }
+    .big-thumb-wingo { background: linear-gradient(135deg, #1a0020, #55007a); }
+    .big-thumb-aviator { background: linear-gradient(135deg, #001020, #0077aa); }
+    .big-glow { position: absolute; inset: 0; background: radial-gradient(circle at center, rgba(240,192,64,0.12), transparent 70%); }
+    .big-info { padding: 10px 12px; }
+    .big-name { font-family: 'Cinzel', serif; font-size: 13px; font-weight: 700; }
+    .big-bonus { font-size: 11px; color: var(--gold); margin-top: 3px; font-weight: 600; }
+    .big-tag { font-size: 8px; font-family: 'Orbitron', sans-serif; color: rgba(255,255,255,0.5); letter-spacing: 1px; }
+
+    /* ── COLOUR TRADING GAME ── */
+    .colour-game-card {
+      margin: 0 16px 16px; border-radius: 16px; overflow: hidden;
+      background: var(--bg-card); border: 1px solid var(--border-gold); cursor: pointer;
+      transition: all 0.25s;
+    }
+    .colour-game-card:hover { box-shadow: 0 10px 30px rgba(240,192,64,0.15); }
+    .colour-game-banner {
+      height: 100px; position: relative; overflow: hidden;
+      background: linear-gradient(135deg, #0d0020, #002d00, #200000);
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+    }
+    .colour-circle {
+      width: 36px; height: 36px; border-radius: 50%;
+      animation: colourBounce 1.4s ease-in-out infinite;
+      box-shadow: 0 0 20px currentColor;
+    }
+    .colour-circle.red { background: #e74c3c; color: #e74c3c; animation-delay: 0s; }
+    .colour-circle.green { background: #27ae60; color: #27ae60; animation-delay: 0.2s; }
+    .colour-circle.blue { background: #2980b9; color: #2980b9; animation-delay: 0.4s; }
+    .colour-circle.yellow { background: var(--gold); color: var(--gold); animation-delay: 0.6s; }
+    .colour-circle.violet { background: #8e44ad; color: #8e44ad; animation-delay: 0.8s; }
+    @keyframes colourBounce {
+      0%,100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-10px) scale(1.1); }
+    }
+    .colour-game-banner-text {
+      position: absolute; bottom: 8px; left: 12px;
+      font-family: 'Orbitron', sans-serif; font-size: 8px; letter-spacing: 2px;
+      color: rgba(255,255,255,0.5);
+    }
+    .colour-game-info { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; }
+    .colour-game-name { font-family: 'Cinzel', serif; font-size: 15px; font-weight: 700; }
+    .colour-game-meta { font-size: 11px; color: var(--text-muted); margin-top: 3px; display: flex; align-items: center; gap: 4px; }
+    .colour-play-btn {
+      padding: 10px 20px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--green), #1e8449);
+      color: #fff; font-family: 'Orbitron', sans-serif;
+      font-size: 10px; letter-spacing: 1px; font-weight: 700;
+      border: none; cursor: pointer;
+      box-shadow: 0 4px 14px rgba(39,174,96,0.4);
+    }
+
+    /* ── LEADERBOARD ── */
+    .leaderboard { margin: 0 16px 16px; background: var(--bg-card); border-radius: 14px; border: 1px solid var(--border-gold); overflow: hidden; }
+    .lb-header { background: linear-gradient(90deg, rgba(240,192,64,0.15), transparent); padding: 12px 16px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border-gold); }
+    .lb-title { font-family: 'Cinzel', serif; font-size: 13px; font-weight: 700; flex: 1; }
+    .lb-live-badge { font-family: 'Orbitron', sans-serif; font-size: 8px; letter-spacing: 1px; background: var(--crimson); color: #fff; padding: 2px 8px; border-radius: 10px; display: flex; align-items: center; gap: 4px; }
+    .lb-row { display: flex; align-items: center; padding: 10px 16px; gap: 12px; border-bottom: 1px solid rgba(255,255,255,0.04); transition: background 0.2s; }
+    .lb-row:hover { background: rgba(255,255,255,0.03); }
+    .lb-rank { font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 700; width: 20px; text-align: center; }
+    .lb-rank.gold { color: var(--gold); }
+    .lb-rank.silver { color: #aaa; }
+    .lb-rank.bronze { color: #cd7f32; }
+    .lb-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+    .av-1 { background: linear-gradient(135deg, #ff6b6b, #ee5a24); }
+    .av-2 { background: linear-gradient(135deg, #74b9ff, #0984e3); }
+    .av-3 { background: linear-gradient(135deg, #55efc4, #00b894); }
+    .av-4 { background: linear-gradient(135deg, #fdcb6e, #e17055); }
+    .av-5 { background: linear-gradient(135deg, #a29bfe, #6c5ce7); }
+    .lb-name { flex: 1; font-size: 13px; font-weight: 600; }
+    .lb-amount { font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 700; color: var(--gold); }
+
+    /* ── BOTTOM NAV ── */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 420px;
+      background: rgba(10,10,15,0.97); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-gold); display: flex; z-index: 200;
+    }
+    .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 4px 12px; cursor: pointer; transition: all 0.2s; gap: 3px; border: none; background: none; }
+    .nav-icon { font-size: 20px; }
+    .nav-label { font-family: 'Orbitron', sans-serif; font-size: 8px; letter-spacing: 0.5px; color: var(--text-muted); }
+    .nav-item.active .nav-label { color: var(--gold); }
+    .nav-item.active .nav-icon { filter: drop-shadow(0 0 6px rgba(240,192,64,0.7)); }
+
+    /* ── MODAL OVERLAY ── */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 5000;
+      background: rgba(0,0,0,0.85);
+      display: none; align-items: flex-end; justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 420px;
+      background: var(--bg-panel); border-radius: 24px 24px 0 0;
+      border: 1px solid var(--border-gold); border-bottom: none;
+      padding: 28px 24px 32px;
+      animation: slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1);
+      position: relative;
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .modal-handle { width: 40px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.2); margin: 0 auto 24px; }
+    .modal-title {
+      font-family: 'Cinzel', serif; font-size: 22px; font-weight: 900; text-align: center;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+    .modal-subtitle { text-align: center; color: var(--text-muted); font-size: 13px; margin-bottom: 20px; }
+
+    /* Auth toggle tabs */
+    .auth-toggle { display: flex; background: var(--bg-card); border-radius: 10px; padding: 3px; margin-bottom: 20px; }
+    .auth-tab {
+      flex: 1; padding: 9px; border-radius: 8px;
+      font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 1px; font-weight: 700;
+      background: none; border: none; color: var(--text-muted); cursor: pointer; transition: all 0.2s;
+    }
+    .auth-tab.active { background: linear-gradient(135deg, var(--gold), var(--gold-dark)); color: var(--bg-deep); }
+
+    /* Scan button */
+    .scan-btn {
+      width: 100%; padding: 13px; border-radius: 12px;
+      background: linear-gradient(135deg, #1a1a2e, #2d2d50);
+      border: 1px solid var(--border-gold);
+      color: var(--gold); font-family: 'Orbitron', sans-serif;
+      font-size: 11px; letter-spacing: 1px; font-weight: 700;
+      cursor: pointer; margin-bottom: 16px; display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: all 0.2s;
+    }
+    .scan-btn:hover { background: rgba(240,192,64,0.1); }
+
+    .or-divider { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .or-divider::before, .or-divider::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.1); }
+    .or-text { font-size: 11px; color: var(--text-muted); font-family: 'Orbitron', sans-serif; letter-spacing: 1px; }
+
+    .form-group { margin-bottom: 14px; }
+    .form-label { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 6px; font-family: 'Orbitron', sans-serif; letter-spacing: 1px; }
+    .form-input {
+      width: 100%; padding: 12px 14px;
+      background: var(--bg-card); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px; color: var(--text-primary);
+      font-family: 'Rajdhani', sans-serif; font-size: 15px; font-weight: 500;
+      outline: none; transition: border-color 0.2s;
+    }
+    .form-input:focus { border-color: var(--gold); }
+    .form-input::placeholder { color: rgba(255,255,255,0.25); }
+
+    .btn-primary {
+      width: 100%; padding: 14px;
+      background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+      color: var(--bg-deep); border: none; border-radius: 12px;
+      font-family: 'Cinzel', serif; font-size: 15px; font-weight: 900; letter-spacing: 2px;
+      cursor: pointer; margin-top: 8px;
+      box-shadow: 0 6px 20px rgba(240,192,64,0.35); transition: all 0.2s;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(240,192,64,0.5); }
+
+    .modal-close { position: absolute; top: 16px; right: 20px; background: none; border: none; color: var(--text-muted); font-size: 22px; cursor: pointer; }
+
+    /* Form error/success */
+    .form-msg { text-align: center; font-size: 12px; margin-top: 10px; padding: 8px; border-radius: 8px; display: none; }
+    .form-msg.error { background: rgba(192,57,43,0.2); color: #ff8a7a; display: block; }
+    .form-msg.success { background: rgba(39,174,96,0.2); color: #7dffb3; display: block; }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed; top: 80px; left: 50%; transform: translateX(-50%) translateY(-20px);
+      background: var(--bg-panel); border: 1px solid var(--border-gold);
+      border-radius: 10px; padding: 12px 20px;
+      font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 1px;
+      color: var(--gold); z-index: 9998; opacity: 0; transition: all 0.3s; white-space: nowrap;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ── SCANNER OVERLAY ── */
+    .scanner-overlay {
+      position: fixed; inset: 0; z-index: 6000;
+      background: rgba(0,0,0,0.95); display: none;
+      align-items: center; justify-content: center; flex-direction: column; gap: 20px;
+    }
+    .scanner-overlay.open { display: flex; }
+    .scanner-box { width: 260px; height: 260px; position: relative; }
+    .scanner-frame {
+      width: 100%; height: 100%; border: 2px solid var(--gold);
+      border-radius: 16px; position: relative; overflow: hidden;
+      background: rgba(0,0,0,0.5);
+    }
+    .scanner-line {
+      position: absolute; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      animation: scanLine 2s linear infinite; box-shadow: 0 0 8px var(--gold);
+    }
+    @keyframes scanLine { from { top: 0; } to { top: 100%; } }
+    .scanner-corners::before, .scanner-corners::after {
+      content: ''; position: absolute; width: 24px; height: 24px;
+      border-color: var(--gold-light); border-style: solid;
+    }
+    .scanner-corners::before { top: -2px; left: -2px; border-width: 3px 0 0 3px; border-radius: 4px 0 0 0; }
+    .scanner-corners::after { bottom: -2px; right: -2px; border-width: 0 3px 3px 0; border-radius: 0 0 4px 0; }
+    .scanner-text { font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 2px; color: var(--gold); text-align: center; }
+    .scanner-sub { font-size: 12px; color: var(--text-muted); text-align: center; }
+    .scanner-close { background: none; border: 1px solid rgba(255,255,255,0.2); color: var(--text-muted); padding: 8px 20px; border-radius: 8px; cursor: pointer; font-family: 'Rajdhani', sans-serif; font-size: 14px; margin-top: 8px; }
+
+    .page-bottom { height: 80px; }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-gold); border-radius: 2px; }
+  </style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-icon">
+    <div class="splash-ring"></div>
+    <div class="splash-ring-inner"></div>
+    <span class="splash-crown">👑</span>
+  </div>
+  <div class="splash-title">ROYAL GO CLUB</div>
+  <div class="splash-sub">PLAY · WIN · WITHDRAW</div>
+</div>
+
+<!-- SCANNER OVERLAY -->
+<div class="scanner-overlay" id="scannerOverlay">
+  <div class="scanner-text">📷 QR CODE SCAN KARO</div>
+  <div class="scanner-box">
+    <div class="scanner-frame">
+      <div class="scanner-line"></div>
+      <div class="scanner-corners"></div>
+    </div>
+  </div>
+  <div class="scanner-sub">Apne dost ka referral QR scan karo ya<br>apna account QR scan karo</div>
+  <button class="scanner-close" onclick="closeScanner()">✕ Band Karo</button>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="modal-overlay" id="authModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modalTitle">Welcome Back</div>
+    <div class="modal-subtitle" id="modalSubtitle">Apne account mein login karo</div>
+
+    <!-- Auth Tabs -->
+    <div class="auth-toggle">
+      <button class="auth-tab active" id="loginTab" onclick="switchAuth('login')">LOGIN</button>
+      <button class="auth-tab" id="registerTab" onclick="switchAuth('register')">REGISTER</button>
+    </div>
+
+    <!-- Scan Button -->
+    <button class="scan-btn" onclick="openScanner()">
+      <span>📷</span> QR CODE SCAN KARO
+    </button>
+
+    <div class="or-divider"><span class="or-text">YA</span></div>
+
+    <!-- Login Form -->
+    <div id="loginForm">
+      <div class="form-group">
+        <label class="form-label">MOBILE NUMBER</label>
+        <input class="form-input" id="loginPhone" type="tel" placeholder="+91 98765 43210" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">PASSWORD</label>
+        <input class="form-input" id="loginPass" type="password" placeholder="Password daalo" />
+      </div>
+      <div class="form-msg" id="loginMsg"></div>
+      <button class="btn-primary" onclick="doLogin()">LOGIN KARO</button>
+    </div>
+
+    <!-- Register Form -->
+    <div id="registerForm" style="display:none">
+      <div class="form-group">
+        <label class="form-label">FULL NAME</label>
+        <input class="form-input" id="regName" type="text" placeholder="Apna naam daalo" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">MOBILE NUMBER</label>
+        <input class="form-input" id="regPhone" type="tel" placeholder="+91 98765 43210" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">PASSWORD</label>
+        <input class="form-input" id="regPass" type="password" placeholder="Strong password banao" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">REFERRAL CODE (Optional)</label>
+        <input class="form-input" id="regRef" type="text" placeholder="Dost ka code daalo" />
+      </div>
+      <div class="form-msg" id="registerMsg"></div>
+      <button class="btn-primary" onclick="doRegister()">ACCOUNT BANAO</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">ROYAL <span>GO</span></div>
+    <!-- Guest buttons -->
+    <div class="header-btns" id="guestBtns">
+      <button class="btn-login" onclick="openModal('login')">LOGIN</button>
+      <button class="btn-register" onclick="openModal('register')">REGISTER</button>
+    </div>
+    <!-- Logged in -->
+    <div class="user-header" id="userHeader">
+      <div class="user-balance" id="userBalance">₹0.00</div>
+      <div class="user-avatar" onclick="showToast('Profile coming soon!')">👤</div>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-bg-pattern"></div>
+    <div class="hero-content">
+      <div class="hero-badge">🔥 LIVE NOW</div>
+      <div class="hero-title">Win Big,<br>Every Day</div>
+      <div class="hero-sub">Fast withdrawal · Safe & Secure</div>
+    </div>
+    <div class="hero-dice">🎲</div>
+  </div>
+
+  <!-- MARQUEE -->
+  <div class="marquee-wrap">
+    <div class="marquee-label">🏆 WINNERS</div>
+    <div class="marquee-divider">|</div>
+    <div class="marquee-track">
+      <div class="marquee-content">
+        <span>Raj***a won <span class="marquee-win">₹12,500</span></span>
+        <span>Suk***h won <span class="marquee-win">₹8,200</span></span>
+        <span>Pri***a won <span class="marquee-win">₹25,000</span></span>
+        <span>Ami***r won <span class="marquee-win">₹5,500</span></span>
+        <span>Dev***k won <span class="marquee-win">₹18,800</span></span>
+        <span>Raj***a won <span class="marquee-win">₹12,500</span></span>
+        <span>Suk***h won <span class="marquee-win">₹8,200</span></span>
+        <span>Pri***a won <span class="marquee-win">₹25,000</span></span>
+        <span>Ami***r won <span class="marquee-win">₹5,500</span></span>
+        <span>Dev***k won <span class="marquee-win">₹18,800</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROMO -->
+  <div class="promo">
+    <div class="promo-text">
+      <div class="promo-title">First Deposit Bonus</div>
+      <div class="promo-sub">Pehla deposit karo aur double pao!</div>
+    </div>
+    <div class="promo-amount">100%</div>
+  </div>
+
+  <!-- FEATURED GAMES SECTION -->
+  <div class="section-header">
+    <div class="section-title">Featured Games</div>
+  </div>
+
+  <!-- BIG 2-col: Wingo + Aviator -->
+  <div class="game-big-row">
+    <div class="game-big-card" onclick="openGame('wingo')">
+      <div class="big-thumb big-thumb-wingo">
+        <div class="big-glow"></div>
+        🎯
+      </div>
+      <div class="big-info">
+        <div class="big-name">Wingo</div>
+        <div class="big-bonus">Jackpot ₹50,000</div>
+        <div class="big-tag">NUMBER GAME</div>
+      </div>
+    </div>
+    <div class="game-big-card" onclick="openGame('aviator')">
+      <div class="big-thumb big-thumb-aviator">
+        <div class="big-glow"></div>
+        ✈️
+      </div>
+      <div class="big-info">
+        <div class="big-name">Aviator</div>
+        <div class="big-bonus">Jackpot ₹1,00,000</div>
+        <div class="big-tag">CRASH GAME</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COLOUR TRADING GAME -->
+  <div class="section-header">
+    <div class="section-title">Colour Trading</div>
+  </div>
+
+  <div class="colour-game-card" onclick="openGame('colour')">
+    <div class="colour-game-banner">
+      <div class="colour-circle red"></div>
+      <div class="colour-circle green"></div>
+      <div class="colour-circle blue"></div>
+      <div class="colour-circle yellow"></div>
+      <div class="colour-circle violet"></div>
+      <div class="colour-game-banner-text">LIVE COLOUR PREDICTION</div>
+    </div>
+    <div class="colour-game-info">
+      <div>
+        <div class="colour-game-name">Colour Trading</div>
+        <div class="colour-game-meta">
+          <div class="dot-live"></div>
+          8.4K players live
+        </div>
+      </div>
+      <button class="colour-play-btn">PLAY NOW</button>
+    </div>
+  </div>
+
+  <!-- ALL GAMES GRID -->
+  <div class="section-header">
+    <div class="section-title">All Games</div>
+  </div>
+  <div class="game-grid">
+    <div class="game-card" onclick="openGame('wingo')">
+      <div class="game-thumb game-wingo">
+        🎯
+        <span class="game-hot">HOT</span>
+      </div>
+      <div class="game-info">
+        <div class="game-name">Wingo</div>
+        <div class="game-players"><div class="dot-live"></div> 4.2K playing</div>
+      </div>
+    </div>
+    <div class="game-card" onclick="openGame('aviator')">
+      <div class="game-thumb game-aviator">
+        ✈️
+        <span class="game-hot">HOT</span>
+      </div>
+      <div class="game-info">
+        <div class="game-name">Aviator</div>
+        <div class="game-players"><div class="dot-live"></div> 5.6K playing</div>
+      </div>
+    </div>
+    <div class="game-card" onclick="openGame('colour')">
+      <div class="game-thumb game-colour">
+        🔴
+        <span class="game-hot">NEW</span>
+      </div>
+      <div class="game-info">
+        <div class="game-name">Colour Game</div>
+        <div class="game-players"><div class="dot-live"></div> 8.4K playing</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div class="section-header">
+    <div class="section-title">Top Winners</div>
+  </div>
+  <div class="leaderboard">
+    <div class="lb-header">
+      <div class="lb-title">🏆 Live Leaderboard</div>
+      <div class="lb-live-badge"><div class="dot-live"></div> LIVE</div>
+    </div>
+    <div class="lb-row">
+      <div class="lb-rank gold">01</div>
+      <div class="lb-avatar av-1">😎</div>
+      <div class="lb-name">Raj***a</div>
+      <div class="lb-amount">₹1,25,000</div>
+    </div>
+    <div class="lb-row">
+      <div class="lb-rank silver">02</div>
+      <div class="lb-avatar av-2">🎮</div>
+      <div class="lb-name">Suk***h</div>
+      <div class="lb-amount">₹98,500</div>
+    </div>
+    <div class="lb-row">
+      <div class="lb-rank bronze">03</div>
+      <div class="lb-avatar av-3">🔥</div>
+      <div class="lb-name">Pri***a</div>
+      <div class="lb-amount">₹76,200</div>
+    </div>
+    <div class="lb-row">
+      <div class="lb-rank" style="color:#666">04</div>
+      <div class="lb-avatar av-4">⭐</div>
+      <div class="lb-name">Ami***r</div>
+      <div class="lb-amount">₹52,000</div>
+    </div>
+    <div class="lb-row">
+      <div class="lb-rank" style="color:#666">05</div>
+      <div class="lb-avatar av-5">💎</div>
+      <div class="lb-name">Dev***k</div>
+      <div class="lb-amount">₹38,750</div>
+    </div>
+  </div>
+
+  <div class="page-bottom"></div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-item active" onclick="setNav(this)">
+    <span class="nav-icon">🏠</span>
+    <span class="nav-label">HOME</span>
+  </button>
+  <button class="nav-item" onclick="setNav(this)">
+    <span class="nav-icon">🎮</span>
+    <span class="nav-label">GAMES</span>
+  </button>
+  <button class="nav-item" onclick="openScanner(); setNav(this)">
+    <span class="nav-icon">📷</span>
+    <span class="nav-label">SCAN</span>
+  </button>
+  <button class="nav-item" onclick="requireLogin(this)">
+    <span class="nav-icon">💰</span>
+    <span class="nav-label">WALLET</span>
+  </button>
+  <button class="nav-item" onclick="requireLogin(this)">
+    <span class="nav-icon">👤</span>
+    <span class="nav-label">PROFILE</span>
+  </button>
+</div>
+
+<script>
+  // ─── STATE ───────────────────────────────────────────
+  let isLoggedIn = false;
+  let currentUser = null;
+
+  // Simulated user DB (localStorage)
+  function getUsers() {
+    try { return JSON.parse(localStorage.getItem('rgc_users') || '{}'); } catch { return {}; }
+  }
+  function saveUsers(u) {
+    try { localStorage.setItem('rgc_users', JSON.stringify(u)); } catch {}
+  }
+
+  // ─── SPLASH ───────────────────────────────────────────
+  setTimeout(() => {
+    document.getElementById('splash').classList.add('hide');
+    setTimeout(() => document.getElementById('splash').style.display = 'none', 400);
+  }, 2000);
+
+  // ─── TOAST ───────────────────────────────────────────
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  // ─── MODAL ───────────────────────────────────────────
+  function openModal(mode = 'login') {
+    document.getElementById('authModal').classList.add('open');
+    switchAuth(mode);
+  }
+  function closeModal() {
+    document.getElementById('authModal').classList.remove('open');
+    // Clear msgs
+    document.getElementById('loginMsg').className = 'form-msg';
+    document.getElementById('registerMsg').className = 'form-msg';
+  }
+  document.getElementById('authModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  function switchAuth(mode) {
+    const isLogin = mode === 'login';
+    document.getElementById('loginTab').classList.toggle('active', isLogin);
+    document.getElementById('registerTab').classList.toggle('active', !isLogin);
+    document.getElementById('loginForm').style.display = isLogin ? 'block' : 'none';
+    document.getElementById('registerForm').style.display = isLogin ? 'none' : 'block';
+    document.getElementById('modalTitle').textContent = isLogin ? 'Welcome Back' : 'Join Now';
+    document.getElementById('modalSubtitle').textContent = isLogin ? 'Apne account mein login karo' : 'Naya account banao aur bonus pao';
+  }
+
+  // ─── LOGIN ───────────────────────────────────────────
+  function doLogin() {
+    const phone = document.getElementById('loginPhone').value.trim();
+    const pass = document.getElementById('loginPass').value.trim();
+    const msg = document.getElementById('loginMsg');
+
+    if (!phone || !pass) {
+      msg.textContent = '⚠️ Phone aur password daalna zaroori hai!';
+      msg.className = 'form-msg error';
+      return;
+    }
+
+    const users = getUsers();
+    const user = users[phone];
+    if (!user || user.password !== pass) {
+      msg.textContent = '❌ Phone ya password galat hai!';
+      msg.className = 'form-msg error';
+      return;
+    }
+
+    msg.textContent = '✅ Login ho gaya!';
+    msg.className = 'form-msg success';
+    setTimeout(() => {
+      closeModal();
+      setLoggedIn(user);
+      showToast('🎉 Welcome back, ' + user.name + '!');
+    }, 800);
+  }
+
+  // ─── REGISTER ─────────────────────────────────────────
+  function doRegister() {
+    const name = document.getElementById('regName').value.trim();
+    const phone = document.getElementById('regPhone').value.trim();
+    const pass = document.getElementById('regPass').value.trim();
+    const ref = document.getElementById('regRef').value.trim();
+    const msg = document.getElementById('registerMsg');
+
+    if (!name || !phone || !pass) {
+      msg.textContent = '⚠️ Naam, phone aur password zaroori hai!';
+      msg.className = 'form-msg error';
+      return;
+    }
+    if (phone.replace(/\D/g,'').length < 10) {
+      msg.textContent = '⚠️ Valid phone number daalo!';
+      msg.className = 'form-msg error';
+      return;
+    }
+    if (pass.length < 6) {
+      msg.textContent = '⚠️ Password kam se kam 6 characters ka hona chahiye!';
+      msg.className = 'form-msg error';
+      return;
+    }
+
+    const users = getUsers();
+    if (users[phone]) {
+      msg.textContent = '❌ Yeh number already registered hai!';
+      msg.className = 'form-msg error';
+      return;
+    }
+
+    const newUser = { name, phone, password: pass, balance: ref ? 500 : 0, referral: ref };
+    users[phone] = newUser;
+    saveUsers(users);
+
+    msg.textContent = ref ? '🎉 Account bana! Referral bonus ₹500 mila!' : '✅ Account bana gaya!';
+    msg.className = 'form-msg success';
+    setTimeout(() => {
+      closeModal();
+      setLoggedIn(newUser);
+      showToast('🎉 Welcome ' + name + '! Account ban gaya!');
+    }, 800);
+  }
+
+  // ─── UPDATE UI AFTER LOGIN ─────────────────────────────
+  function setLoggedIn(user) {
+    isLoggedIn = true;
+    currentUser = user;
+    document.getElementById('guestBtns').style.display = 'none';
+    document.getElementById('userHeader').style.display = 'flex';
+    document.getElementById('userBalance').textContent = '₹' + (user.balance || 0).toFixed(2);
+  }
+
+  // ─── SCANNER ─────────────────────────────────────────
+  function openScanner() {
+    document.getElementById('scannerOverlay').classList.add('open');
+    // Simulate scan after 3s
+    setTimeout(() => {
+      if (document.getElementById('scannerOverlay').classList.contains('open')) {
+        closeScanner();
+        showToast('✅ QR scan ho gaya!');
+        if (!isLoggedIn) openModal('register');
+      }
+    }, 3000);
+  }
+  function closeScanner() {
+    document.getElementById('scannerOverlay').classList.remove('open');
+  }
+
+  // ─── GAME OPEN ───────────────────────────────────────
+  function openGame(game) {
+    if (!isLoggedIn) {
+      openModal('login');
+      showToast('🔒 Game khelne ke liye login karo!');
+      return;
+    }
+    const names = { wingo: 'Wingo', aviator: 'Aviator', colour: 'Colour Trading' };
+    showToast('🎮 ' + names[game] + ' loading...');
+  }
+
+  // ─── REQUIRE LOGIN ────────────────────────────────────
+  function requireLogin(el) {
+    setNav(el);
+    if (!isLoggedIn) {
+      openModal('login');
+      showToast('🔒 Pehle login karo!');
+    } else {
+      showToast('Coming soon!');
+    }
+  }
+
+  // ─── BOTTOM NAV ──────────────────────────────────────
+  function setNav(el) {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    el.classList.add('active');
+  }
+</script>
+</body>
+</html>
